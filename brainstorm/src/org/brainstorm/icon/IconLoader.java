@@ -348,10 +348,47 @@ public class IconLoader {
     
     // ===== SET SCALING FACTOR =====
     public static ImageIcon scaleIcon(ImageIcon imgIcon, float scaling){
+        // Enlarging: start from the 32 px drawing (icon/2x/) when there is one, instead of stretching the 16 px bitmap
         java.awt.Image img = imgIcon.getImage();
+        if (scaling > 1) {
+            ImageIcon icon2x = getIcon2x(imgIcon);
+            if (icon2x != null) {
+                img = icon2x.getImage();
+            }
+        }
         img = img.getScaledInstance(Math.round(imgIcon.getIconWidth() * scaling), Math.round(imgIcon.getIconHeight() * scaling),  java.awt.Image.SCALE_SMOOTH);
         imgIcon = new ImageIcon(img);
         return imgIcon;
+    }
+
+    // ===== 2X ICONS =====
+    // Double-resolution copy of an IconLoader icon: resource icon/2x/<name>.png, exactly twice the size of icon/<name>.
+    // Returns null for any other icon (not loaded from org/brainstorm/icon, no 2x file, unexpected size).
+    private static final java.util.Map<String, ImageIcon> icons2x = new java.util.HashMap<String, ImageIcon>();
+    private static synchronized ImageIcon getIcon2x(ImageIcon imgIcon){
+        // ImageIcon(URL) keeps the resource URL as its description
+        String desc = imgIcon.getDescription();
+        if ((desc == null) || !desc.contains("org/brainstorm/icon/")) {
+            return null;
+        }
+        String name = desc.substring(desc.lastIndexOf('/') + 1);
+        if (name.lastIndexOf('.') > 0) {
+            name = name.substring(0, name.lastIndexOf('.'));
+        }
+        // Resource lookup cached by name (null = no 2x file)
+        ImageIcon icon2x;
+        if (icons2x.containsKey(name)) {
+            icon2x = icons2x.get(name);
+        } else {
+            java.net.URL imgURL = org.brainstorm.TestClass.class.getResource("icon/2x/" + name + ".png");
+            icon2x = (imgURL != null) ? new ImageIcon(imgURL) : null;
+            icons2x.put(name, icon2x);
+        }
+        // Size checked on every call: used only if it is exactly twice this icon
+        if ((icon2x == null) || (icon2x.getIconWidth() != 2 * imgIcon.getIconWidth()) || (icon2x.getIconHeight() != 2 * imgIcon.getIconHeight())) {
+            return null;
+        }
+        return icon2x;
     }
 }
 
