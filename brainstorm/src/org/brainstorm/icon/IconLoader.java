@@ -8,6 +8,14 @@ import javax.swing.ImageIcon;
  * @author Francois Tadel
  */
 public class IconLoader {
+    // ===== ORIGINAL OR NEW DRAWINGS =====
+    // The original drawings of the redrawn icons are kept in icon/classic/ (same file names). They are used by default,
+    // so this jar looks like before; Brainstorm calls setClassicIcons(false) at startup when its interface theme is on.
+    // Declared before the icons below, which are created when the class is loaded.
+    private static volatile boolean isClassic = true;
+    // Every icon created by createImageIcon, with its path: setClassicIcons() changes their image in place
+    private static final java.util.Map<ImageIcon, String> loadedIcons = new java.util.IdentityHashMap<ImageIcon, String>();
+
     // Window icon
     public static final ImageIcon ICON_APP          = createImageIcon("icon/bstico.png");
     // Tree icons : special
@@ -303,9 +311,13 @@ public class IconLoader {
     // ===== CREATE ICON =====
     // Returns an ImageIcon, or null if the path was invalid.
     protected static ImageIcon createImageIcon(String path) {
-        java.net.URL imgURL = org.brainstorm.TestClass.class.getResource(path);
+        java.net.URL imgURL = getIconURL(path);
         if (imgURL != null) {
-            return new ImageIcon(imgURL);
+            ImageIcon icon = new ImageIcon(imgURL);
+            synchronized (loadedIcons) {
+                loadedIcons.put(icon, path);
+            }
+            return icon;
         } else {
             System.err.println("Couldn't find file: " + path);
             return null;
@@ -313,6 +325,45 @@ public class IconLoader {
     }
 
     
+    // Resource of an icon: original drawing (icon/classic/<name>) if requested and available, else icon/<name>
+    private static java.net.URL getIconURL(String path) {
+        if (isClassic && path.startsWith("icon/")) {
+            java.net.URL classicURL = org.brainstorm.TestClass.class.getResource("icon/classic/" + path.substring(5));
+            if (classicURL != null) {
+                return classicURL;
+            }
+        }
+        return org.brainstorm.TestClass.class.getResource(path);
+    }
+
+    // ===== ORIGINAL / NEW ICONS =====
+    /** True when the original drawings are used (default) */
+    public static boolean isClassicIcons() {
+        return isClassic;
+    }
+
+    /**
+     * Use the original drawings (true, default) or the new ones (false). The image of every icon already created is
+     * replaced in place, so the components that show them only need to be repainted. Call it on the Swing event
+     * thread, before the windows are created. Icons scaled earlier (scaleIcon) keep their image.
+     */
+    public static void setClassicIcons(boolean classic) {
+        synchronized (loadedIcons) {
+            if (classic == isClassic) {
+                return;
+            }
+            isClassic = classic;
+            for (java.util.Map.Entry<ImageIcon, String> entry : loadedIcons.entrySet()) {
+                java.net.URL imgURL = getIconURL(entry.getValue());
+                if (imgURL != null) {
+                    ImageIcon icon = entry.getKey();
+                    icon.setImage(new ImageIcon(imgURL).getImage());
+                    icon.setDescription(imgURL.toExternalForm());
+                }
+            }
+        }
+    }
+
     // ===== GET ICON AS AN ARRAY OR PIXELS =====
     public static int [] getIcon_RGB(String iconName){
         try{
@@ -348,9 +399,10 @@ public class IconLoader {
     
     // ===== SET SCALING FACTOR =====
     public static ImageIcon scaleIcon(ImageIcon imgIcon, float scaling){
-        // Enlarging: start from the 32 px drawing (icon/2x/) when there is one, instead of stretching the 16 px bitmap
+        // Enlarging: start from the 32 px drawing (icon/2x/) of the new icons when there is one, instead of stretching
+        // the 16 px bitmap (original drawings: stretched as before)
         java.awt.Image img = imgIcon.getImage();
-        if (scaling > 1) {
+        if ((scaling > 1) && !isClassic) {
             ImageIcon icon2x = getIcon2x(imgIcon);
             if (icon2x != null) {
                 img = icon2x.getImage();
@@ -368,7 +420,7 @@ public class IconLoader {
     private static synchronized ImageIcon getIcon2x(ImageIcon imgIcon){
         // ImageIcon(URL) keeps the resource URL as its description
         String desc = imgIcon.getDescription();
-        if ((desc == null) || !desc.contains("org/brainstorm/icon/")) {
+        if ((desc == null) || !desc.contains("org/brainstorm/icon/") || desc.contains("org/brainstorm/icon/classic/")) {
             return null;
         }
         String name = desc.substring(desc.lastIndexOf('/') + 1);
