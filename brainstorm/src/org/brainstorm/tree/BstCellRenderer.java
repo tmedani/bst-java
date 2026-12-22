@@ -1,6 +1,8 @@
 package org.brainstorm.tree;
 
 import org.brainstorm.icon.IconLoader;
+import org.brainstorm.style.BstTheme;
+import org.brainstorm.style.HoverTracker;
 import javax.swing.*;
 import javax.swing.tree.TreeCellRenderer;
 import javax.swing.table.TableCellRenderer;
@@ -21,6 +23,12 @@ public class BstCellRenderer extends JLabel implements TreeCellRenderer, TableCe
     protected float m_interfaceScaling;
     protected Font  m_fontItalic;
     protected Font  m_fontPlain;
+    // Style: how the current cell is painted (set in getRenderer)
+    protected boolean m_styled;          // theme on (BstTheme.isEnabled)
+    protected boolean m_hostPaintsRow;   // BstTree paints selection and hover across the row
+    protected boolean m_hostIsTable;     // cell of a JTable (BstTreeTable)
+    protected boolean m_hostIsTree;      // cell of a JTree
+    protected boolean m_hover;           // hovered row (when the host does not paint it)
 
     public BstCellRenderer(float interfaceScaling, int fontSize, String fontName) {
         super();
@@ -50,6 +58,12 @@ public class BstCellRenderer extends JLabel implements TreeCellRenderer, TableCe
 
     public Component getRenderer(JComponent jcomp, Object value, boolean isSelected, boolean expanded, boolean leaf, int row, boolean hasFocus){
         boolean isCategoryNode = false;
+        // Style: theme on or off, and who paints the selection / hover shapes
+        setStyled(BstTheme.isEnabled());
+        m_hostIsTree    = m_styled && (jcomp instanceof JTree);
+        m_hostIsTable   = m_styled && (jcomp instanceof JTable);
+        m_hostPaintsRow = m_styled && (jcomp instanceof BstTree) && ((BstTree) jcomp).isFullRowPainting();
+        m_hover         = m_hostIsTree && !m_hostPaintsRow && jcomp.isEnabled() && (row >= 0) && (HoverTracker.getHoverIndex(jcomp) == row);
         
         if (value instanceof BstNode) {
             BstNode bstNode = (BstNode) value;
@@ -260,7 +274,8 @@ public class BstCellRenderer extends JLabel implements TreeCellRenderer, TableCe
             setBackground(isSelected ? m_bkSelectionColor : m_bkNonSelectionColor);
             // Foreground color
             if (bstNode.isMarked() && !isCategoryNode){
-                setForeground(m_textMarkedColor);
+                // Style: on the selection, a slightly darker green keeps 4.5:1 contrast (same meaning)
+                setForeground((isSelected && m_styled) ? BstTheme.TEXT_MARKED_SELECTED : m_textMarkedColor);
             }else{
                 if (bstNode.isEnabled()) {
                     setForeground(isSelected ? m_textSelectionColor : m_textNonSelectionColor);
@@ -296,17 +311,60 @@ public class BstCellRenderer extends JLabel implements TreeCellRenderer, TableCe
 
     // === Draw component ===
     public void paintComponent(Graphics g) {
-        Color bColor = getBackground();
-        // Paint object background
-        g.setColor(bColor);
-        g.fillRect(0, 0, getWidth() - 1, getHeight() - 1);
-        // Paint border of the selection background (if selected)
-        if (m_selected) {
-            g.setColor(m_borderSelectionColor);
-            g.drawRect(0, 0, getWidth() - 1, getHeight() - 1);
+        if (!m_styled) {
+            Color bColor = getBackground();
+            // Paint object background
+            g.setColor(bColor);
+            g.fillRect(0, 0, getWidth() - 1, getHeight() - 1);
+            // Paint border of the selection background (if selected)
+            if (m_selected) {
+                g.setColor(m_borderSelectionColor);
+                g.drawRect(0, 0, getWidth() - 1, getHeight() - 1);
+            }
+        } else if (m_hostPaintsRow) {
+            // Style: BstTree already painted the selection / hover shape across the whole row
+        } else if (m_hostIsTable) {
+            // Table cell: plain fill, so it joins the selection color of the other columns
+            g.setColor(getBackground());
+            g.fillRect(0, 0, getWidth(), getHeight());
+        } else {
+            // Other trees: background, then a rounded selection or hover shape around the label
+            Color bColor = m_selected ? m_bkNonSelectionColor : getBackground();
+            if (bColor != null) {
+                g.setColor(bColor);
+                g.fillRect(0, 0, getWidth(), getHeight());
+            }
+            if (m_selected) {
+                BstTheme.paintSelection(g, 0, 0, getWidth(), getHeight());
+            } else if (m_hover) {
+                BstTheme.paintHover(g, 0, 0, getWidth(), getHeight());
+            }
         }
         // Draw component itself (icon and text)
         super.paintComponent(g);
-    }   
+    }
+
+    // === Style: selection colors (theme on: soft accent selection with dark text) ===
+    protected void setStyled(boolean isStyled) {
+        if (isStyled == m_styled) {
+            return;
+        }
+        m_styled = isStyled;
+        m_textSelectionColor   = isStyled ? BstTheme.SELECTION_TEXT : new Color(51, 51, 51);
+        m_bkSelectionColor     = isStyled ? BstTheme.SELECTION_BG   : new Color(184, 207, 229);
+        m_borderSelectionColor = isStyled ? BstTheme.SELECTION_LINE : new Color(99, 130, 191);
+    }
+
+    // === Style: a little room after the label in trees ===
+    // The selection shape gets some padding, and the last letter is never clipped
+    // (text measured at 1x can be drawn wider when painted with a scaled Graphics, e.g. HiDPI captures).
+    public Dimension getPreferredSize() {
+        Dimension d = super.getPreferredSize();
+        if (m_hostIsTree && (d != null)) {
+            float sc = (m_interfaceScaling > 0) ? m_interfaceScaling : 1f;
+            d = new Dimension(d.width + Math.round(BstTheme.LABEL_PAD_RIGHT * sc), d.height);
+        }
+        return d;
+    }
 }
 

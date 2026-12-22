@@ -17,10 +17,17 @@ public class BstTreeTable extends JTable{
     public BstTreeTable(float interfaceScaling, int fontSize, String fontName){
         super();
         // === GRAPHIC PROPERTIES ===
+        org.brainstorm.style.BstTheme.setInterfaceScaling(interfaceScaling);
         this.setRowHeight(22);
         this.setForeground(new Color(51,  51,  51));
-        this.setSelectionBackground(new Color(184, 207, 229));
-        this.setSelectionForeground(new Color(51,  51,  51));
+        if (org.brainstorm.style.BstTheme.isEnabled()) {
+            // Style: same soft selection as the database tree
+            this.setSelectionBackground(org.brainstorm.style.BstTheme.SELECTION_BG);
+            this.setSelectionForeground(org.brainstorm.style.BstTheme.SELECTION_TEXT);
+        } else {
+            this.setSelectionBackground(new Color(184, 207, 229));
+            this.setSelectionForeground(new Color(51,  51,  51));
+        }
         this.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
 
         // === CREATE CONTAINER ===

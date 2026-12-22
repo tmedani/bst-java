@@ -2,6 +2,8 @@ package org.brainstorm.list;
 
 import javax.swing.*;
 import java.awt.*;
+import org.brainstorm.style.BstTheme;
+import org.brainstorm.style.HoverTracker;
 
 /**
  * @author Martin Cousineau
@@ -45,16 +47,33 @@ public class BstHotkeyListRenderer implements ListCellRenderer {
             labelLeft.setForeground(new Color(150, 150, 150));
             labelRight.setForeground(new Color(150, 150, 150));
         }else if (isSelected){
-            panel.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(99, 130, 191)),
-                                                               BorderFactory.createEmptyBorder(0,4,0,4)));
-            panel.setBackground(new Color(184, 207, 229));
-            labelLeft.setForeground(new Color(51, 51, 51));
-            labelRight.setForeground(new Color(51, 51, 51));
+            if (BstTheme.isEnabled()){
+                // Style: rounded soft selection (same insets as the former 1 px line + 4 px padding)
+                panel.setOpaque(false);
+                panel.setBorder(BorderFactory.createCompoundBorder(BstTheme.createSelectionBorder(new Insets(1,1,1,1)),
+                                                                   BorderFactory.createEmptyBorder(0,4,0,4)));
+                panel.setBackground(BstTheme.SELECTION_BG);
+                labelLeft.setForeground(BstTheme.SELECTION_TEXT);
+                labelRight.setForeground(BstTheme.SELECTION_TEXT);
+            }else{
+                panel.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(99, 130, 191)),
+                                                                   BorderFactory.createEmptyBorder(0,4,0,4)));
+                panel.setBackground(new Color(184, 207, 229));
+                labelLeft.setForeground(new Color(51, 51, 51));
+                labelRight.setForeground(new Color(51, 51, 51));
+            }
         }else{
             panel.setBorder(BorderFactory.createEmptyBorder(0,5,0,5));
             panel.setBackground(new Color(255,255,255));
             labelLeft.setForeground(new Color(0, 0, 0));
             labelRight.setForeground(new Color(0, 0, 0));
+            // Style: hover tint (theme on only: the tracker is not installed when it is off)
+            HoverTracker.install(list);
+            if (list.isEnabled() && (HoverTracker.getHoverIndex(list) == index)){
+                panel.setOpaque(false);
+                panel.setBorder(BorderFactory.createCompoundBorder(BstTheme.createHoverBorder(new Insets(0,0,0,0)),
+                                                                   BorderFactory.createEmptyBorder(0,5,0,5)));
+            }
         }
         return panel;
     }

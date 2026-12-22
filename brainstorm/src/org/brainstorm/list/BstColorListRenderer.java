@@ -2,6 +2,8 @@ package org.brainstorm.list;
 
 import javax.swing.*;
 import java.awt.*;
+import org.brainstorm.style.BstTheme;
+import org.brainstorm.style.ColorSwatch;
 
 /**
  * @author Francois Tadel
@@ -24,13 +26,16 @@ public class BstColorListRenderer implements ListCellRenderer {
         renderer.setBackground(label.getBackground());
         // Item color
         if (item.getColor() != null){
-            JLabel labelColor = new JLabel("    ");
-            if (list.isEnabled()){
-                labelColor.setBackground(item.getColor());
+            // Style: rounded chip with a thin outline, inside the same space as the former color block
+            Color swatchColor = list.isEnabled() ? item.getColor() : new Color(150, 150, 150);
+            JLabel labelColor;
+            if (BstTheme.isEnabled()){
+                labelColor = new ColorSwatch("    ", swatchColor, BstTheme.scale(1), BstTheme.scale(2));
             }else{
-                labelColor.setBackground(new Color(150, 150, 150));
+                labelColor = new JLabel("    ");
+                labelColor.setBackground(swatchColor);
+                labelColor.setOpaque(true);
             }
-            labelColor.setOpaque(true);
             renderer.add(labelColor, BorderLayout.WEST);
         }
         // Item label
@@ -66,6 +71,11 @@ public class BstColorListRenderer implements ListCellRenderer {
         //if (item.getColor() != null){
         //     renderer.setBackground(item.getColor());
         //}
+
+        // Style: rounded soft selection / hover shape (dark text on the selection, grey "(...)" items stay grey)
+        if (BstListStyle.style(renderer, null, list, index, isSelected) && isSelected && !((strText.length() > 1) && strText.startsWith("("))){
+            labelText.setForeground(BstTheme.SELECTION_TEXT);
+        }
 
         return renderer;
     }

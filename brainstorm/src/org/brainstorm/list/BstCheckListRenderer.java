@@ -2,6 +2,7 @@ package org.brainstorm.list;
 
 import javax.swing.*;
 import java.awt.*;
+import org.brainstorm.style.BstTheme;
 
 /**
  * @author Francois Tadel
@@ -74,6 +75,11 @@ public class BstCheckListRenderer implements ListCellRenderer {
         //if (item.getColor() != null){
         //     renderer.setBackground(item.getColor());
         //}
+
+        // Style: rounded soft selection / hover shape, dark text on the selection
+        if (BstListStyle.style(renderer, null, list, index, isSelected) && isSelected){
+            check.setForeground(BstTheme.SELECTION_TEXT);
+        }
 
         return renderer;
     }
