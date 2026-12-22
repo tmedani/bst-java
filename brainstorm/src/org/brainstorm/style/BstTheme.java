@@ -10,7 +10,7 @@ import java.awt.*;
  *
  * <p>The theme has two parts that work together: the MATLAB function toolbox/gui/gui_theme.m in
  * Brainstorm, which styles the windows created from MATLAB, and this package, which styles what is
- * painted in Java (database tree, lists, toolbar buttons, rounded borders).
+ * painted in Java (database tree, lists, toolbar buttons, rounded borders, segmented tabs).
  *
  * <p>The Java part is off by default ({@link #isEnabled()}): with it off, the trees, lists and toolbars
  * keep their original look, so this jar can be used with a Brainstorm version that does not have the
@@ -20,7 +20,8 @@ import java.awt.*;
  * <p>All sizes are given at 100% and scaled with Brainstorm's interface scaling
  * ({@link #setInterfaceScaling(float)}, called by BstTree, which is created when Brainstorm starts).
  * Nothing here changes the look and feel or UIManager: every helper works on one component.
- * Colors: one accent, neutral cool greys, and the semantic red / green of the original renderers.
+ * Colors: one accent, neutral cool greys, and the semantic red / green of the original renderers;
+ * radius scale 4 (small items) / 6 (controls) / 8 (cards).
  *
  * @author Takfarinas Medani
  */
@@ -33,21 +34,31 @@ public final class BstTheme {
     /** Selected row / item background (accent at about 15% on white) */
     public static final Color SELECTION_BG    = new Color(217, 230, 250);
     /** Selected row / item outline (accent at about 45% on white) */
-    public static final Color SELECTION_LINE  = new Color(146, 178, 232);
+    public static final Color SELECTION_LINE  = new Color( 80, 124, 204);
     /** Text on a selected row (dark, 13:1 on SELECTION_BG) */
     public static final Color SELECTION_TEXT  = new Color(17, 24, 39);
     /** Hovered row / item background */
-    public static final Color HOVER_BG        = new Color(238, 242, 248);
+    public static final Color HOVER_BG        = new Color(232, 237, 245);
     /** Pressed toggle / button background */
     public static final Color PRESSED_BG      = new Color(222, 228, 238);
     /** Selected but disabled toggle background (neutral) */
     public static final Color DISABLED_SELECTED_BG = new Color(228, 231, 236);
     /** Regular text */
     public static final Color TEXT            = new Color(31, 41, 55);
+    /** Secondary text (unselected tabs, hints): 7.0:1 on CANVAS, 6.2:1 on TAB_TRACK */
+    public static final Color TEXT_SECONDARY  = new Color(75, 85, 99);
+    /** Window background: light cool grey, lighter than the look-and-feel panel grey */
+    public static final Color CANVAS          = new Color(250, 251, 252);
+    /** Surfaces: lists, trees, fields, selected tab */
+    public static final Color SURFACE         = new Color(255, 255, 255);
+    /** Track behind segmented tabs */
+    public static final Color TAB_TRACK       = new Color(228, 232, 238);
+    /** Hovered (unselected) tab */
+    public static final Color TAB_HOVER       = new Color(240, 243, 247);
     /** Thin frames */
     public static final Color BORDER          = new Color(214, 218, 224);
     /** Stronger frames (tooltips, swatch outlines) */
-    public static final Color BORDER_STRONG   = new Color(176, 183, 194);
+    public static final Color BORDER_STRONG   = new Color(128, 136, 150);
     /** Tooltip background */
     public static final Color TOOLTIP_BG      = new Color(252, 252, 253);
     /** Semantic colors, unchanged from the original renderers */
@@ -60,8 +71,12 @@ public final class BstTheme {
     // ===== SIZES (at 100%) =====
     /** Minimum height of a tree row */
     public static final int ROW_HEIGHT        = 22;
-    /** Corner radius of selection shapes */
-    public static final int RADIUS            = 5;
+    /** Corner radius of controls and selection shapes (radius scale: 4 / 6 / 8) */
+    public static final int RADIUS            = 6;
+    /** Corner radius of small items (toolbar button hover, chips) */
+    public static final int RADIUS_SMALL      = 4;
+    /** Corner radius of cards (database explorer, section frames, tab track) */
+    public static final int RADIUS_CARD       = 8;
     /** Extra room after a tree label (keeps the last letter clear of the row edge) */
     public static final int LABEL_PAD_RIGHT   = 4;
 
@@ -196,9 +211,14 @@ public final class BstTheme {
             // The button keeps the insets of its current border (which include its margin, also when the
             // margin is changed later), but that border is no longer painted
             Border lafBorder = button.getBorder();
+            // Styled again: keep the original border, not a chain of wrappers
+            if (lafBorder instanceof InsetsOnlyBorder) {
+                lafBorder = ((InsetsOnlyBorder) lafBorder).m_ref;
+            }
             Insets ins = button.getInsets();
             button.setUI(flatUI);
-            button.setBorder((lafBorder != null) ? new InsetsOnlyBorder(lafBorder) : new EmptyBorder(ins.top, ins.left, ins.bottom, ins.right));
+            // UIResource borders: if updateUI() is called later, the look and feel installs its own border again
+            button.setBorder((lafBorder != null) ? new InsetsOnlyBorder(lafBorder) : new javax.swing.plaf.BorderUIResource.EmptyBorderUIResource(ins.top, ins.left, ins.bottom, ins.right));
             button.setRolloverEnabled(true);
             return true;
         } catch (Throwable t) {
@@ -207,7 +227,7 @@ public final class BstTheme {
     }
 
     /** Border with the insets of another border, painting nothing (flat buttons keep their exact size) */
-    static final class InsetsOnlyBorder implements Border {
+    static final class InsetsOnlyBorder implements Border, javax.swing.plaf.UIResource {
         private final Border m_ref;
         InsetsOnlyBorder(Border ref) {
             m_ref = ref;

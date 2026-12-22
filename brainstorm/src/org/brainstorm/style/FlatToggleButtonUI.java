@@ -71,7 +71,7 @@ public class FlatToggleButtonUI extends BasicToggleButtonUI {
         int inset = BstTheme.scale(1);
         int x = inset, y = inset;
         int w = b.getWidth() - 2 * inset, h = b.getHeight() - 2 * inset;
-        int radius = BstTheme.scale(4);
+        int radius = BstTheme.scale(BstTheme.RADIUS_SMALL);
         boolean isPressed = model.isPressed() && model.isArmed();
         // A background color set on purpose by the application (not the look and feel's) is kept
         Color bg = b.getBackground();
@@ -93,7 +93,7 @@ public class FlatToggleButtonUI extends BasicToggleButtonUI {
     /** Focus outline, painted by BasicButtonUI only when the button has the focus and isFocusPainted() */
     static void paintFlatFocus(Graphics g, AbstractButton b) {
         int inset = BstTheme.scale(1);
-        BstTheme.paintRounded(g, inset, inset, b.getWidth() - 2 * inset, b.getHeight() - 2 * inset, BstTheme.scale(4), null, BstTheme.ACCENT);
+        BstTheme.paintRounded(g, inset, inset, b.getWidth() - 2 * inset, b.getHeight() - 2 * inset, BstTheme.scale(BstTheme.RADIUS_SMALL), null, BstTheme.ACCENT);
     }
 
     /** Text: as BasicButtonUI when enabled; when disabled, flat in the look and feel's disabled color */
