@@ -28,6 +28,11 @@ public class FlatToggleButtonUI extends BasicToggleButtonUI {
     @Override
     public void paint(Graphics g, JComponent c) {
         paintFlatBackground(g, (AbstractButton) c);
+        paintContent(g, c);
+    }
+
+    /** Icon, text and focus only */
+    final void paintContent(Graphics g, JComponent c) {
         super.paint(g, c);
     }
 

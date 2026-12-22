@@ -72,7 +72,7 @@ public class RoundedBorder extends AbstractBorder {
                 float t = m_thickness;
                 float o = t / 2f;
                 g2.setStroke(new BasicStroke(t));
-                g2.setColor(m_line);
+                g2.setColor(BstTheme.isToggleOn(c) ? BstTheme.SELECTION_LINE : m_line);
                 g2.draw(new java.awt.geom.RoundRectangle2D.Float(x + o, y + o, width - t, height - t,
                         Math.max(0, arc - t), Math.max(0, arc - t)));
             }

@@ -203,6 +203,45 @@ public final class BstTheme {
         return styleFlat(button, new FlatButtonUI());
     }
 
+    /**
+     * Framed on/off button: soft accent fill and accent frame when it is on. Call it after setting its RoundedBorder.
+     * Same rules as styleToolbarToggle; the border, margin and size of the button are not changed.
+     * @return true if the style was applied
+     */
+    public static boolean styleToggle(AbstractButton button) {
+        if (!s_enabled || !(button instanceof JToggleButton) || (button instanceof JCheckBox) || (button instanceof JRadioButton) || isNativeLook()) {
+            return false;
+        }
+        try {
+            button.setUI(new FramedToggleButtonUI());
+            button.setRolloverEnabled(true);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+    /** Enabled on/off button styled with styleToggle, currently on */
+    static boolean isToggleOn(Component c) {
+        return (c instanceof JToggleButton) && (((JToggleButton) c).getUI() instanceof FramedToggleButtonUI)
+                && c.isEnabled() && ((JToggleButton) c).isSelected();
+    }
+
+    /**
+     * White check box, same size as the look and feel's. Not on Aqua and Windows, and never if the application set an icon.
+     * @return true if the style was applied
+     */
+    public static boolean styleCheckBox(AbstractButton button) {
+        if (!s_enabled || !(button instanceof JCheckBox) || isNativeLook() || (button.getIcon() != null)) {
+            return false;
+        }
+        Icon lafIcon = UIManager.getIcon("CheckBox.icon");
+        if ((lafIcon == null) || (lafIcon.getIconWidth() < 8) || (lafIcon.getIconHeight() < 8)) {
+            return false;
+        }
+        button.setIcon(new CheckBoxIcon(lafIcon.getIconWidth(), lafIcon.getIconHeight()));
+        return true;
+    }
+
     private static boolean styleFlat(AbstractButton button, javax.swing.plaf.ButtonUI flatUI) {
         if ((button == null) || isNativeLook()) {
             return false;
